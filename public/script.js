@@ -11088,6 +11088,44 @@ jQuery(async function () {
         $('#character_import_file').trigger('click');
     });
 
+    $('#character_import_clipboard_button').on('click', async function () {
+        try {
+            if (!navigator.clipboard) {
+                toastr.error(t`Clipboard API not supported in this browser.`);
+                return;
+            }
+
+            const clipboardText = await navigator.clipboard.readText();
+            if (!clipboardText.trim()) {
+                toastr.warning(t`Clipboard is empty.`);
+                return;
+            }
+
+            let characterData;
+            try {
+                characterData = JSON.parse(clipboardText);
+            } catch (error) {
+                toastr.error(t`Invalid JSON in clipboard. Please copy a valid character JSON object.`);
+                return;
+            }
+
+            // Create a File-like object from the JSON data
+            const blob = new Blob([clipboardText], { type: 'application/json' });
+            const file = new File([blob], 'clipboard_character.json', { type: 'application/json' });
+
+            // Use the existing import logic
+            const avatarFileName = await importCharacter(file);
+            if (avatarFileName !== undefined) {
+                await importCharactersTags([avatarFileName]);
+                selectImportedChar(avatarFileName);
+                toastr.success(t`Character imported from clipboard successfully.`);
+            }
+        } catch (error) {
+            console.error('Error importing character from clipboard:', error);
+            toastr.error(t`Failed to import character from clipboard: ${error.message}`);
+        }
+    });
+
     $('#character_import_file').on('change', async function (e) {
         $('#rm_info_avatar').html('');
 
